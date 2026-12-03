@@ -1,9 +1,10 @@
 name: iOS IPA Build & Release
 
+# Manual only. This ran on every push to main and failed all 36 times between
+# 2026-09-08 and 2026-12-03 (no signing secrets, then nine build defects).
+# The iOS target builds again as of #173, but it is not released from CI, so
+# nothing should run it automatically. Dispatch it by hand when an IPA is wanted.
 on:
-  push:
-    branches:
-      - main
   workflow_dispatch:
 
 permissions:
