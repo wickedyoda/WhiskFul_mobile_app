@@ -40,13 +40,31 @@ jobs:
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
 
+      # The signing material is a set of repository secrets only the owner can add.
+      # When absent, the job still archives the project (proving it compiles) and
+      # packages an unsigned IPA rather than dying on an empty certificate.
+      - name: Check signing credentials
+        id: signing
+        env:
+          CERT: ${{ secrets.SIGNING_CERTIFICATE }}
+          ASC_KEY: ${{ secrets.APP_STORE_CONNECT_API_KEY_CONTENT }}
+        run: |
+          if [[ -n "${CERT}" && -n "${ASC_KEY}" ]]; then
+            echo "available=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "available=false" >> "$GITHUB_OUTPUT"
+            echo "::warning title=Unsigned build::iOS signing secrets are not configured (SIGNING_CERTIFICATE, SIGNING_CERTIFICATE_PASSWORD, APP_STORE_CONNECT_API_KEY_ID, APP_STORE_CONNECT_API_ISSUER_ID, APP_STORE_CONNECT_API_KEY_CONTENT). Archiving unsigned to verify the project builds; no signed IPA or release will be produced."
+          fi
+
       - name: Import signing certificate
+        if: steps.signing.outputs.available == 'true'
         uses: Apple-Actions/import-codesign-certs@v1
         with:
           certificate-base64: ${{ secrets.SIGNING_CERTIFICATE }}
           certificate-password: ${{ secrets.SIGNING_CERTIFICATE_PASSWORD }}
 
       - name: Download provisioning profiles
+        if: steps.signing.outputs.available == 'true'
         uses: Apple-Actions/download-provisioning-profiles@v7
         with:
           bundle-id: com.wickedyoda.whiskful
@@ -56,27 +74,50 @@ jobs:
 
       - name: Build and archive WhiskFul
         run: |
-          xcodebuild \
-            -project ios/WhiskFul/WhiskFul.xcodeproj \
-            -scheme WhiskFul \
-            -configuration Release \
-            -archivePath $PWD/build/WhiskFul.xcarchive \
-            -destination "generic/platform=iOS" \
-            clean archive \
-            CODE_SIGN_STYLE=Automatic \
-            CODE_SIGN_IDENTITY="Apple Development" \
-            DEVELOPMENT_TEAM="${{ secrets.DEVELOPMENT_TEAM }}" \
-            IPHONEOS_DEPLOYMENT_TARGET=25.0 \
-            -allowProvisioningUpdates
+          set -euo pipefail
+          args=(
+            -project ios/WhiskFul/WhiskFul.xcodeproj
+            -scheme WhiskFul
+            -configuration Release
+            -archivePath "$PWD/build/WhiskFul.xcarchive"
+            -destination "generic/platform=iOS"
+            IPHONEOS_DEPLOYMENT_TARGET=25.0
+          )
+          if [[ "${{ steps.signing.outputs.available }}" == "true" ]]; then
+            args+=(
+              CODE_SIGN_STYLE=Automatic
+              CODE_SIGN_IDENTITY="Apple Development"
+              DEVELOPMENT_TEAM="${{ secrets.DEVELOPMENT_TEAM }}"
+              -allowProvisioningUpdates
+            )
+          else
+            args+=(
+              CODE_SIGNING_ALLOWED=NO
+              CODE_SIGNING_REQUIRED=NO
+            )
+          fi
+          xcodebuild "${args[@]}" clean archive
 
-      - name: Export IPA
-        if: always()
+      - name: Export signed IPA
+        if: steps.signing.outputs.available == 'true'
         run: |
           xcodebuild -exportArchive \
             -archivePath $PWD/build/WhiskFul.xcarchive \
             -exportPath $PWD/build \
             -exportOptionsPlist ios/exportOptions.plist \
             -allowProvisioningUpdates
+
+      - name: Package unsigned IPA
+        if: steps.signing.outputs.available != 'true'
+        run: |
+          set -euo pipefail
+          APP="$PWD/build/WhiskFul.xcarchive/Products/Applications/WhiskFul.app"
+          test -d "$APP"
+          rm -rf build/Payload build/WhiskFul.ipa
+          mkdir -p build/Payload
+          cp -R "$APP" build/Payload/
+          ( cd build && zip -qry WhiskFul.ipa Payload )
+          ls -lh build/WhiskFul.ipa
 
       - name: Upload IPA artifact
         if: always()
@@ -87,6 +128,7 @@ jobs:
           retention-days: 30
 
       - name: Generate release notes from commits
+        if: steps.signing.outputs.available == 'true'
         id: release_notes
         run: |
           LAST_TAG=$(git describe --tags --match "alpha-1.0.*" 2>/dev/null | tail -1)
@@ -104,6 +146,7 @@ jobs:
           echo "EOF" >> "$GITHUB_OUTPUT"
 
       - name: Create/Update GitHub Release
+        if: steps.signing.outputs.available == 'true'
         uses: softprops/action-gh-release@v3
         with:
           tag_name: ${{ steps.version.outputs.tag }}
