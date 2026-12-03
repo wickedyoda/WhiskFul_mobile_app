@@ -81,7 +81,6 @@ jobs:
             -configuration Release
             -archivePath "$PWD/build/WhiskFul.xcarchive"
             -destination "generic/platform=iOS"
-            IPHONEOS_DEPLOYMENT_TARGET=25.0
           )
           if [[ "${{ steps.signing.outputs.available }}" == "true" ]]; then
             args+=(
