@@ -24,9 +24,8 @@ android {
         targetCompatibility = JavaVersion.VERSION_1_8
     }
 
-    kotlinOptions {
-        jvmTarget = "1.8"
-    }
+    // No kotlinOptions block: AGP 9's built-in Kotlin removed it. jvmTarget follows
+    // compileOptions below (Java 8), which is what the block used to say.
 
     // Signing config: same key for debug and release so users can upgrade
     // without uninstalling (Android requires matching signatures for upgrades).
