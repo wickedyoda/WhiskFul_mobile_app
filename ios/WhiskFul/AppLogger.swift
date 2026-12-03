@@ -4,7 +4,7 @@ class AppLogger {
     static let shared = AppLogger()
     private let tag = "WhiskFul"
     private let logFileName = "whiskful-app.log"
-    private let maxLogSize: UInt64 = 10 * 1024 * 1024 // 10 MB
+    private let maxLogSize: Int = 10 * 1024 * 1024 // 10 MB
     private var logFileURL: URL?
     
     private init() {
@@ -42,7 +42,7 @@ class AppLogger {
         
         do {
             if FileManager.default.fileExists(atPath: file.path) {
-                let handle = try FileHandle(forWriting(to: file))
+                let handle = try FileHandle(forWritingTo: file)
                 defer { try? handle.close() }
                 if let data = line.data(using: .utf8) {
                     try handle.seekToEnd()
