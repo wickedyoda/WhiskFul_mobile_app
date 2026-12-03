@@ -53,7 +53,7 @@ jobs:
             echo "available=true" >> "$GITHUB_OUTPUT"
           else
             echo "available=false" >> "$GITHUB_OUTPUT"
-            echo "::warning title=Unsigned build::iOS signing secrets missing; archiving unsigned. Add SIGNING_CERTIFICATE, SIGNING_CERTIFICATE_PASSWORD and APP_STORE_CONNECT_* secrets for signed releases."
+            echo "::warning title=Unsigned build::iOS signing secrets missing; archiving unsigned. Add SIGNING_CERTIFICATE and APP_STORE_CONNECT_* secrets for signed builds."
           fi
 
       - name: Import signing certificate
