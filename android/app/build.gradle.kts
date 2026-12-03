@@ -1,18 +1,19 @@
 import java.io.File
 
 plugins {
+    // AGP 9 has built-in Kotlin support: applying org.jetbrains.kotlin.android now
+    // fails the build outright ("no longer required for Kotlin support since AGP 9.0").
     id("com.android.application")
-    kotlin("android")
 }
 
 android {
-    compileSdk = 35
+    compileSdk = 37
 
     namespace = "com.whiskful.webview"
 
     defaultConfig {
         applicationId = "com.whiskful.webview"
-        minSdk = 21
+        minSdk = 23
         targetSdk = 35
         versionCode = 1
         versionName = "alpha-1.0.24"
@@ -23,9 +24,8 @@ android {
         targetCompatibility = JavaVersion.VERSION_1_8
     }
 
-    kotlinOptions {
-        jvmTarget = "1.8"
-    }
+    // No kotlinOptions block: AGP 9's built-in Kotlin removed it. jvmTarget follows
+    // compileOptions below (Java 8), which is what the block used to say.
 
     // Signing config: same key for debug and release so users can upgrade
     // without uninstalling (Android requires matching signatures for upgrades).
