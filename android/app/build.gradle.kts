@@ -7,7 +7,7 @@ plugins {
 }
 
 android {
-    compileSdk = 35
+    compileSdk = 37
 
     namespace = "com.whiskful.webview"
 
