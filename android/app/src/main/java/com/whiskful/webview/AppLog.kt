@@ -57,7 +57,7 @@ object AppLog {
                 if (throwable != null) {
                     line += "\n${Log.getStackTraceString(throwable)}"
                 }
-                writer.appendln(line)
+                writer.appendLine(line)
             }
         } catch (e: Exception) {
             Log.e(TAG, "Failed to write log", e)
