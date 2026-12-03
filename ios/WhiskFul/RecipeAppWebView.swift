@@ -7,8 +7,10 @@ struct RecipeAppWebView: UIViewRepresentable {
     func makeUIView(context: Context) -> WKWebView {
         let preferences = WKPreferences()
         preferences.javaScriptEnabled = true
-        preferences.javaScriptCanOpenWindowsOnly = false
-        
+        // javaScriptCanOpenWindowsAutomatically already defaults to false; the old
+        // "javaScriptCanOpenWindowsOnly" spelling does not exist on WKPreferences
+        // and stopped the whole archive from compiling.
+
         let config = WKWebViewConfiguration()
         config.preferences = preferences
         config.allowsInlineMediaPlayback = true

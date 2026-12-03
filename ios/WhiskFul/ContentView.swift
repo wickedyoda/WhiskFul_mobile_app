@@ -11,7 +11,7 @@ struct ContentView: View {
                 if let url = currentURL {
                     RecipeAppWebView(url: url)
                         .edgesIgnoringSafeArea(.all)
-                        .toolbarHidden()
+                        .toolbar(.hidden, for: .navigationBar)
                         .overlay(
                             VStack {
                                 Spacer()
@@ -41,7 +41,7 @@ struct ContentView: View {
             }
         }
         .onAppear {
-            if savedHost.isNotEmpty {
+            if !savedHost.isEmpty {
                 if validateHost(savedHost) {
                     let urlString = savedHost.hasPrefix("http") ? savedHost : "https://\(savedHost)"
                     currentURL = URL(string: urlString)
