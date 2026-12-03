@@ -33,14 +33,22 @@ jobs:
         with:
           languages: kotlin, java
           # autobuild runs `./gradlew clean` under an injected init script, and this
-          # project applies the Kotlin plugin on top of an AGP that has Kotlin built
-          # in — AgpWithBuiltInKotlinAppliedCheck aborts the build, so CodeQL never
-          # sees any code and reports "unable to automatically build". Compiling is
-          # not needed for the analysis, so skip it entirely.
-          build-mode: none
+          # project applies the Kotlin plugin on top of an AGP 9 that has Kotlin built
+          # in — AgpWithBuiltInKotlinAppliedCheck aborts that build, so CodeQL never
+          # sees any code. build-mode: none does not help either: Kotlin is extracted
+          # from compiled classes, so with no build CodeQL reports "could not process
+          # any code written in Java/Kotlin". So build it ourselves.
+          build-mode: manual
           config: |
             paths:
               - android
+
+      - name: Build the app for extraction
+        working-directory: android
+        run: |
+          set -euo pipefail
+          chmod +x ./gradlew
+          ./gradlew --no-daemon :app:assembleDebug
 
       - name: Perform CodeQL Analysis
         uses: github/codeql-action/analyze@v4
