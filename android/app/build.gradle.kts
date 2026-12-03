@@ -1,8 +1,9 @@
 import java.io.File
 
 plugins {
+    // AGP 9 has built-in Kotlin support: applying org.jetbrains.kotlin.android now
+    // fails the build outright ("no longer required for Kotlin support since AGP 9.0").
     id("com.android.application")
-    kotlin("android")
 }
 
 android {
